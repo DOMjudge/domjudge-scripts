@@ -34,8 +34,14 @@ computer, but absolute paths refer to those on the account
     ```
     This triggers a release tarball to be built and published on
     `domjudge.org`: the cronjob `cron_tag_release.sh` picks up new
-    tags and calls `make_release.sh` to publish the tarball in
-    `/srv/http/domjudge/releases` together with a checksum file.
+    GPG-signed tags (`git verify-tag`) and calls `make_release.sh` to
+    publish the tarball in `/srv/http/domjudge/releases` together with
+    a checksum file. If the tag is not GPG-signed (or not signed by a
+    key trusted in `domjudge@domjudge.org`'s keyring), run it manually
+    on `domjudge.org`:
+    ```sh
+    cd /srv/http/domjudge/releases && ~/domjudge-scripts/make_release.sh $TAG
+    ```
  1. Update `ChangeLog` and `README` to `{version+1}DEV` and commit.
  1. Update the DOMjudge homepage: commit changes in the `domjudge-scripts`
     repository under `website/` and run `make install` from
@@ -47,14 +53,13 @@ computer, but absolute paths refer to those on the account
     The documentation is regenerated once every hour.
  1. If this is a new major or minor version, add the new version to
     `.github/dependabot.yml`.
- 1. Bump the Docker images by starting a new pipeline
-    [here](https://gitlab.com/DOMjudge/domjudge-packaging/-/pipelines/new) and
-    setting `DOMJUDGE_VERSION` to the version to release. Set `DOMJUDGE_LATEST`
-    to true if this is the latest version or `false` if it is not. After clicking
-    `Run pipeline`, make sure to click the *play* button next to `release-DOMjudge`
-    to actually build and push the Docker images. You can view the progress by
-    clicking on the job.
- 1. Update https://gitlab.com/DOMjudge/domjudge-packaging/-/pipeline\_schedules to the latest version.
+ 1. Build and push the Docker images by dispatching the
+    [Build domjudge container (Release)](https://github.com/DOMjudge/domjudge-packaging/actions/workflows/build-domjudge-container-release.yml)
+    workflow on GitHub Actions (or via `gh workflow run build-domjudge-container-release.yml -R DOMjudge/domjudge-packaging -f DOMJUDGE_VERSION=$TAG -f DOMJUDGE_LATEST=true`),
+    setting `DOMJUDGE_VERSION` to the version to release and `DOMJUDGE_LATEST`
+    to `true` if this is the latest version or `false` if it is not.
+    The workflow tests and pushes the images automatically; the weekly
+    scheduled rebuild auto-detects the latest tag from Docker Hub.
  1. Build Debian packages (or make someone do this).
  1. Put the Debian packages in `/srv/http/domjudge/debian/mini-dinstall/incoming`
     and run as `domjudge@domjudge.org`:
